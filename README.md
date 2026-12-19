@@ -1,5 +1,7 @@
 # Estructuras de datos en C: problemas del libro (ICD2344)
 
+<img src="cover.png" width="200" alt="Portada del libro Estructuras de datos en C (Schaum)">
+
 Transcripción a C11 de los problemas resueltos y propuestos de:
 
 > Joyanes Aguilar, L.; Fernández Azuela, M.; Sánchez García, L.; Zahonero Martínez, I. *Estructuras de datos en C*. Serie Schaum. McGraw-Hill/Interamericana de España, 1.ª edición, 2005. ISBN 84-481-4512-7.
@@ -92,3 +94,14 @@ Símbolos ilegibles o datos que el libro no imprime (propuestos): [4.5 prop.](ca
 ## Enunciados reescritos
 
 Solo para transcribir figuras (árboles o grafos) a texto, sin cambiar datos: [13.4](cap13/problema_13_04_resuelto.c), [14.6](cap14/problema_14_06_resuelto.c), [15.1](cap15/problema_15_01_resuelto.c), [15.2](cap15/problema_15_02_resuelto.c), [17.1](cap17/problema_17_01_resuelto.c), [17.2](cap17/problema_17_02_resuelto.c), [17.3](cap17/problema_17_03_resuelto.c), [17.4](cap17/problema_17_04_resuelto.c), [17.5](cap17/problema_17_05_resuelto.c), [17.6](cap17/problema_17_06_resuelto.c), [17.7](cap17/problema_17_07_resuelto.c), [17.11](cap17/problema_17_11_resuelto.c), [17.13](cap17/problema_17_13_resuelto.c), [Examen 1.4](examen/ejercicio_1_04_resuelto.c).
+
+## Contribuciones
+
+¿Encontraste un error o tienes una solución mejor? ¡Se agradece!
+
+1. Haz un fork del repositorio.
+2. Crea una rama: `git checkout -b mejora/descripcion`.
+3. Compila con `gcc -std=c11 -Wall -Wextra -pedantic` antes de hacer el commit.
+4. Abre un Pull Request explicando el cambio y en qué página del libro está el problema.
+
+También puedes abrir un *Issue* si solo quieres reportar algo.
