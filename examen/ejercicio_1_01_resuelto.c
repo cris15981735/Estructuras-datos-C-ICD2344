@@ -9,12 +9,10 @@
  *   triangulada, multiplicado por -1 tantas veces como hayamos intercambiado
  *   filas al triangular la matriz.
  *
- * El libro no da código C para este problema: la solución es solo el análisis; el código está en la página web del libro.
- * Se transcribe la solución del libro en el comentario de abajo y main
- * solo devuelve 0.
- *
- * TODO: código no incluido en el libro impreso; está en la página web del
- *   libro (página 433).
+ * RECONSTRUIDA: el libro remite el código a su página web (página 433),
+ *   que no está disponible. El programa se escribió a partir de
+ *   su análisis (transcrito abajo en SOLUCIÓN DEL LIBRO),
+ *   con los nombres de funciones que da el libro, y se probó.
  */
 
 /*
@@ -38,7 +36,81 @@
  * Codificación (Se encuentra en la página web del libro)
  */
 
+#include <stdio.h>
+#include <math.h>
+
+#define MAX 10                 /* orden máximo de la matriz */
+
+/* Triangula a (orden n) por eliminación con pivote: en cada columna k se
+   elige como pivote el mayor elemento (en valor absoluto) desde la fila k
+   hacia abajo. Devuelve signo: +1 o -1 según el número de intercambios. */
+int Triangular(double a[MAX][MAX], int n)
+{
+    int signo = 1, i, j, k, fp;    /* fp: fila del pivote */
+    double aux, factor;
+    for (k = 0; k <= n - 2; k++)
+    {
+        /* a) fila del pivote */
+        fp = k;
+        for (i = k + 1; i < n; i++)
+            if (fabs(a[i][k]) > fabs(a[fp][k]))
+                fp = i;
+        /* b) intercambio de filas: cambia el signo del determinante */
+        if (fp != k)
+        {
+            for (j = 0; j < n; j++)
+            {
+                aux = a[k][j];
+                a[k][j] = a[fp][j];
+                a[fp][j] = aux;
+            }
+            signo = -signo;
+        }
+        if (a[k][k] == 0)      /* columna de ceros: el determinante es 0 */
+            continue;
+        /* c) ceros bajo el pivote: fila i = fila i - factor * fila k, que
+           no cambia el determinante */
+        for (i = k + 1; i < n; i++)
+        {
+            factor = a[i][k] / a[k][k];
+            for (j = k; j < n; j++)
+                a[i][j] -= factor * a[k][j];
+        }
+    }
+    return signo;
+}
+
+/* Determinante = signo * producto de la diagonal de la triangulada */
+double Determinante(double a[MAX][MAX], int n)
+{
+    double det = Triangular(a, n);
+    int i;
+    for (i = 0; i < n; i++)
+        det *= a[i][i];
+    if (det == 0)
+        det = 0;               /* evita escribir -0 */
+    return det;
+}
+
 int main(void)
 {
+    double a[MAX][MAX];
+    int n, i, j;
+    printf("Orden de la matriz (1-%d): ", MAX);
+    if (scanf("%d", &n) != 1 || n < 1 || n > MAX)
+        return 1;
+    printf("Elementos por filas:\n");
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+            if (scanf("%lf", &a[i][j]) != 1)
+                return 1;
+    printf("Determinante: %g\n", Determinante(a, n));
+    printf("Matriz triangulada:\n");
+    for (i = 0; i < n; i++)
+    {
+        for (j = 0; j < n; j++)
+            printf("%9.3f", a[i][j]);
+        printf("\n");
+    }
     return 0;
 }

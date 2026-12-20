@@ -9,15 +9,19 @@
  *   entre los subárboles izquierdo y derecho de cualquier nodo no podrá
  *   diferir en más de 2 unidades..
  *
- * El libro no da código C para este problema: la solución es solo el análisis; el código está en la página web del libro.
- * Se transcribe la solución del libro en el comentario de abajo y main
- * solo devuelve 0.
+ * RECONSTRUIDA: el libro remite el código a su página web (página 439),
+ *   que no está disponible. El programa se escribió a partir de
+ *   su análisis (transcrito abajo en SOLUCIÓN DEL LIBRO),
+ *   con los nombres de funciones que da el libro, y se probó.
+ * AÑADIDO: cada nodo guarda también su altura, para calcular Fe sin
+ *   casos especiales. Con las claves 80 90 40 30 50 20 60 70 y
+ *   80 90 40 30 50 20 45 42 el programa da los árboles del libro.
  *
- * TODO: código no incluido en el libro impreso; está en la página web del
- *   libro (página 439).
+ * OBSERVACIÓN: en el último árbol del libro el 80 aparece con Fe=-1, pero
+ *   solo tiene hijo derecho (90), así que su Fe es 1 (el programa escribe 1).
  *
- * TODO: la figura de ejemplos de factores de equilibrio de la página 438 no
- *   se transcribe. Los árboles de ejemplo con "Deme numero (0 -> Fin)" sí se
+ * La figura de ejemplos de factores de equilibrio de la página 438 se
+ *   transcribe como árboles en texto. Los árboles de ejemplo con "Deme numero (0 -> Fin)" sí se
  *   transcriben: son salidas del programa (cada nodo con su Fe, el subárbol
  *   derecho arriba).
  */
@@ -78,8 +82,52 @@
  *
  *   Fe del nodo anterior                                                                                   2     1    -1     -2
  *
- *   [Figura: cuatro ejemplos de árboles con los factores de equilibrio (Fe) de los nodos.
- *   TODO: figura no transcrita (página 438).]
+ *   [Figura (página 438) transcrita a texto. "Por ejemplo:" siete árboles;
+ *    o = nodo (el libro no da claves), I/D = hijo izquierdo/derecho, Fe =
+ *    factor de equilibrio que muestra el libro:]
+ *    Árbol 1:
+ *      o (Fe 3)
+ *      └─D o (Fe 2)
+ *         └─D o
+ *            └─D o
+ *    Árbol 2:
+ *      o (Fe 3)
+ *      └─D o (Fe 1)
+ *         ├─I o
+ *         └─D o
+ *            └─I o
+ *    Árbol 3:
+ *      o (Fe 3)
+ *      └─D o (Fe -1)
+ *         ├─I o
+ *         │  └─I o
+ *         └─D o
+ *    Árbol 4:
+ *      o (Fe 3)
+ *      └─D o (Fe -2)
+ *         └─I o
+ *            └─D o
+ *    Árbol 5:
+ *      o (Fe 3)
+ *      ├─I o
+ *      └─D o (Fe -2)
+ *         ├─I o (Fe -2)
+ *         │  └─I o
+ *         │     └─D o
+ *         └─D o
+ *    Árbol 6:
+ *      o (Fe 3)
+ *      ├─I o
+ *      └─D o (Fe -2)
+ *         ├─I o (Fe 2)
+ *         │  └─I o
+ *         │     └─D o
+ *         └─D o
+ *    Árbol 7:
+ *      o (Fe -3)
+ *      └─D o (Fe -2)
+ *         └─I o (Fe -1)
+ *            └─I o
  *
  *   Se originarán pues rotaciones derecha-derecha y derecha izquierda. En las rotaciones derecha izquierda para el cálculo del
  *   factor de equilibrio es necesario tener en cuenta también la situación del antepenúltimo nodo visitado.
@@ -161,7 +209,128 @@
  * Codificación (Se encuentra en la página web del libro)
  */
 
+#include <stdio.h>
+#include <stdlib.h>
+
+/* Árbol AVL2: en cada nodo las alturas de los subárboles pueden diferir
+   hasta en 2. Fe = altura(der) - altura(izq) debe estar entre -2 y 2. */
+typedef struct Nodo
+{
+    int clave;
+    int Fe;                    /* factor de equilibrio */
+    int altura;                /* para calcular Fe sin errores */
+    struct Nodo *izq, *der;
+} Nodo;
+
+int altura(Nodo *a) { return a == NULL ? 0 : a->altura; }
+
+void actualiza(Nodo *a)        /* recalcula altura y Fe de a */
+{
+    int hi = altura(a->izq), hd = altura(a->der);
+    a->altura = 1 + (hi > hd ? hi : hd);
+    a->Fe = hd - hi;
+}
+
+Nodo *rotacionDerecha(Nodo *a) /* sube el hijo izquierdo */
+{
+    Nodo *b = a->izq;
+    a->izq = b->der;
+    b->der = a;
+    actualiza(a);
+    actualiza(b);
+    return b;
+}
+
+Nodo *rotacionIzquierda(Nodo *a)   /* sube el hijo derecho */
+{
+    Nodo *b = a->der;
+    a->der = b->izq;
+    b->izq = a;
+    actualiza(a);
+    actualiza(b);
+    return b;
+}
+
+/* Reestructura un nodo con Fe 3 o -3. Como en las tablas del libro, la
+   rotación la decide el Fe del nodo anterior (el hijo por el que se
+   insertó): con el mismo signo es simple (derecha-derecha o
+   izquierda-izquierda); con signo contrario, doble (derecha-izquierda o
+   izquierda-derecha). */
+Nodo *reestructurar(Nodo *a)
+{
+    if (a->Fe == 3)
+    {
+        if (a->der->Fe < 0)
+            a->der = rotacionDerecha(a->der);
+        return rotacionIzquierda(a);
+    }
+    if (a->izq->Fe > 0)
+        a->izq = rotacionIzquierda(a->izq);
+    return rotacionDerecha(a);
+}
+
+/* Inserción recursiva: baja por el camino de búsqueda y, al volver,
+   actualiza los Fe (el papel del interruptor sw lo hace la altura: si no
+   cambia, los Fe de arriba tampoco). */
+Nodo *insertar(Nodo *a, int c)
+{
+    if (a == NULL)
+    {
+        a = malloc(sizeof(Nodo));
+        if (a == NULL)
+            exit(1);
+        a->clave = c;
+        a->Fe = 0;
+        a->altura = 1;
+        a->izq = a->der = NULL;
+        return a;
+    }
+    if (c < a->clave)
+        a->izq = insertar(a->izq, c);
+    else if (c > a->clave)
+        a->der = insertar(a->der, c);
+    else
+        return a;              /* ya existe: no se inserta */
+    actualiza(a);
+    if (a->Fe > 2 || a->Fe < -2)
+        a = reestructurar(a);
+    return a;
+}
+
+/* Escribe el árbol girado: el subárbol derecho arriba, como en el libro */
+void dibujar(Nodo *a, int nivel)
+{
+    if (a != NULL)
+    {
+        dibujar(a->der, nivel + 1);
+        printf("%*s%d (Fe=%d)\n", 4 * nivel, "", a->clave, a->Fe);
+        dibujar(a->izq, nivel + 1);
+    }
+}
+
+void liberar(Nodo *a)
+{
+    if (a != NULL)
+    {
+        liberar(a->izq);
+        liberar(a->der);
+        free(a);
+    }
+}
+
 int main(void)
 {
+    Nodo *raiz = NULL;
+    int x;
+    for (;;)
+    {
+        printf("Deme numero (0 -> Fin): ");
+        if (scanf("%d", &x) != 1 || x == 0)
+            break;
+        raiz = insertar(raiz, x);
+        printf("\n");
+        dibujar(raiz, 0);
+    }
+    liberar(raiz);
     return 0;
 }

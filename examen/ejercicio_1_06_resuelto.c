@@ -16,16 +16,16 @@
  *   que diferentes elementos conecten los mismos vértices, pero no la de
  *   elementos que conecten un vértice consigo mismo.
  *
- * El libro no da código C para este problema: la solución es solo el análisis; el código está en la página web del libro.
- * Se transcribe la solución del libro en el comentario de abajo y main
- * solo devuelve 0.
- *
- * TODO: código no incluido en el libro impreso; está en la página web del
- *   libro (página 440).
- *
- * TODO: el ejemplo de archivo que sigue a "supuesto un archivo similar al
- *   siguiente:" es una figura y no aparece en el texto extraído (página
- *   440).
+ * RECONSTRUIDA: el libro remite el código a su página web (página 440),
+ *   que no está disponible. El programa se escribió a partir de
+ *   su análisis (transcrito abajo en SOLUCIÓN DEL LIBRO),
+ *   con los nombres de funciones que da el libro, y se probó.
+ * AÑADIDO: archivo Arch.txt con el ejemplo de la captura del libro (sin la
+ *   línea ".."); ejecutar desde la carpeta examen. Los nodos se numeran
+ *   desde 0, como en la tabla del análisis.
+
+ * El ejemplo de archivo de la página 440 (una captura de pantalla) se
+ *   transcribe como texto.
  */
 
 /*
@@ -48,6 +48,18 @@
  *
  * Respecto a la lectura de los datos, supuesto un archivo similar al siguiente:
  *
+ *   [Captura "Arch.txt - Bloc de notas" transcrita a texto. En la primera
+ *    línea, lo que sigue al '*' parece "111", pero la captura no permite
+ *    distinguirlo de "lll".]
+ *
+ *     *   111
+ *     KKKK
+ *     1 2 12k
+ *     1 2 1k
+ *     1 3 1k
+ *     2 5 10k
+ *     ..
+ *
  * la lectura del archivo deberá reconocer las líneas con información de interés, esto es las líneas de elementos. El primer paso
  * será pues efectuar una lectura secuencial del archivo seleccionando las líneas adecuadas para encontrar el nodo de mayor
  * valor y contar el número de elementos. A continuación se crea la matriz y se vuelve a leer el archivo para asignar los valo-
@@ -56,7 +68,92 @@
  * Codificación (Se encuentra en la página web del libro)
  */
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+#define LINEA 256              /* longitud máxima de una línea */
+
+/* Lee una línea de elemento: "nodo_inicio nodo_final valor". Las demás
+   líneas (cabeceras o comentarios) no empiezan por un dígito. Devuelve 1
+   si la línea es de elemento y deja sus nodos en *ini y *fin. */
+int LineaElemento(const char *s, int *ini, int *fin)
+{
+    return isdigit((unsigned char)s[0]) && sscanf(s, "%d %d", ini, fin) == 2;
+}
+
 int main(void)
 {
+    char nombre[LINEA], linea[LINEA];
+    FILE *f;
+    int ini, fin, nodos = 0, elementos = 0, e, i;
+    int **m;                   /* matriz de incidencia: m[nodo][elemento] */
+    int *desde, *hasta;        /* extremos de cada elemento, para la cabecera */
+    printf("Archivo (Intro = Arch.txt): ");
+    if (fgets(nombre, sizeof nombre, stdin) == NULL || sscanf(nombre, "%255s", nombre) != 1)
+        sprintf(nombre, "Arch.txt");
+    if ((f = fopen(nombre, "r")) == NULL)
+    {
+        printf("No se puede abrir %s\n", nombre);
+        return 1;
+    }
+    /* 1.ª lectura: nodo de mayor valor y número de elementos */
+    while (fgets(linea, sizeof linea, f) != NULL)
+        if (LineaElemento(linea, &ini, &fin))
+        {
+            if (ini == fin)
+            {
+                printf("Elemento no permitido: %d-%d conecta un vértice consigo mismo\n", ini, fin);
+                return 1;
+            }
+            if (ini + 1 > nodos) nodos = ini + 1;   /* los nodos empiezan en 0 */
+            if (fin + 1 > nodos) nodos = fin + 1;
+            elementos++;
+        }
+    if (elementos == 0)
+    {
+        puts("El archivo no tiene elementos");
+        return 1;
+    }
+    /* creación dinámica: una fila por nodo, una columna por elemento */
+    m = malloc(nodos * sizeof(int *));
+    desde = malloc(elementos * sizeof(int));
+    hasta = malloc(elementos * sizeof(int));
+    if (m == NULL || desde == NULL || hasta == NULL)
+        return 1;
+    for (i = 0; i < nodos; i++)
+        if ((m[i] = calloc(elementos, sizeof(int))) == NULL)   /* todo a 0 */
+            return 1;
+    /* 2.ª lectura: +1 en el nodo del que sale, -1 en el que llega */
+    rewind(f);
+    e = 0;
+    while (fgets(linea, sizeof linea, f) != NULL)
+        if (LineaElemento(linea, &ini, &fin))
+        {
+            m[ini][e] = 1;
+            m[fin][e] = -1;
+            desde[e] = ini;
+            hasta[e] = fin;
+            e++;
+        }
+    fclose(f);
+    printf("\n   ");
+    for (e = 0; e < elementos; e++)
+    {
+        snprintf(linea, sizeof linea, "%d(%d-%d)", e + 1, desde[e], hasta[e]);
+        printf("%9s", linea);  /* cabecera: elemento (nodos que une) */
+    }
+    printf("\n");
+    for (i = 0; i < nodos; i++)
+    {
+        printf("%2d ", i);
+        for (e = 0; e < elementos; e++)
+            printf("%9d", m[i][e]);
+        printf("\n");
+        free(m[i]);
+    }
+    free(m);
+    free(desde);
+    free(hasta);
     return 0;
 }

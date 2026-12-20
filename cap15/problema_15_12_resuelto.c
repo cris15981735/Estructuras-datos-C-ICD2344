@@ -9,7 +9,7 @@
  * Análisis (del libro): es una codificación de la teoría anteriormente
  *   expuesta. Se considera que las claves son de tipo entero.
  *
- * TODO: el libro solo imprime las declaraciones, los prototipos, main y
+ * RECONSTRUIDA: el libro solo imprime las declaraciones, los prototipos, main y
  *   Menu; "la implementación de las funciones del árbol B se encuentran en
  *   la página Web del libro" (página 362). Las funciones marcadas
  *   RECONSTRUIDA no son del libro: se escribieron siguiendo el pseudocódigo
@@ -148,7 +148,7 @@ void Menu(int* Opcion)
     } while ((*Opcion < 1) || *Opcion > 4);
 }
 
-/* ===== RECONSTRUIDA (TODO: el código original está en la web) ===== */
+/* ===== RECONSTRUIDA (el código original está en la web) ===== */
 
 /* Deja el árbol vacío. */
 void Inicializar(Pagina** Raiz)

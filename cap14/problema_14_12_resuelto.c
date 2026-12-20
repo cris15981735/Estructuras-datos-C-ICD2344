@@ -17,7 +17,7 @@
  * y rotacionii2 (a->Fe = -1 y p->Fe = 0) y rotaciondd2 (a->Fe = 1 y
  * p->Fe = 0), que dejan factores de equilibrio distintos de 0.
  *
- * TODO: el libro solo imprime las declaraciones y el main; "la
+ * RECONSTRUIDA: el libro solo imprime las declaraciones y el main; "la
  *   implementación de las funciones se encuentra en la página Web" (página
  *   340). Para que el programa compile y funcione, las funciones se
  *   escriben aquí (AÑADIDO) traduciendo a C los pseudocódigos de los
@@ -108,7 +108,7 @@ int main(void)   /* CAMBIO: int main() */
     return 0;
 }
 
-/* ---- AÑADIDO: implementación (ver TODO) ---- */
+/* ---- AÑADIDO: implementación (RECONSTRUIDA, ver cabecera) ---- */
 
 void inicializar(arbol **a)
 {

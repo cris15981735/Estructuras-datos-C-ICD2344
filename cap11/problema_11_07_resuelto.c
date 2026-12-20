@@ -6,12 +6,13 @@
  *   Implementar una Bicola en un array circular que pueda almacenar un
  *   máximo de 99 elementos.
  *
- * El libro no da código C para este problema: la solución es solo el análisis; la codificación está en la página web del libro.
- * Se transcribe la solución del libro en el comentario de abajo y main
- * solo devuelve 0.
- *
- * TODO: código no incluido en el libro impreso; está en la página web del
- *   libro (página 258).
+ * RECONSTRUIDA: el libro remite el código a su página web (página 258),
+ *   que no está disponible. El programa se escribió a partir de
+ *   su análisis (transcrito abajo en SOLUCIÓN DEL LIBRO),
+ *   con los nombres de funciones que da el libro, y se probó.
+ * OBSERVACIÓN: el análisis del libro describe AnadeBiF con el movimiento de
+ *   AnadeBiP ("pone en frente el anterior a frente"); aquí AnadeBiF avanza
+ *   final, que es lo que pide la operación.
  */
 
 /*
@@ -39,7 +40,142 @@
  * Codificación (En la página web del libro)
  */
 
+#include <stdio.h>
+#include <stdlib.h>
+
+/* Misma representación que la cola del 11.1: array circular de MAXIMO
+   posiciones con una siempre libre, así que caben 99 elementos. */
+#define MAXIMO 100
+typedef int TipoElemento;
+
+typedef struct
+{
+    int frente;                /* posición del primer elemento */
+    int final;                 /* posición del último elemento */
+    TipoElemento A[MAXIMO];
+} Bicola;
+
+int sig(int i)                 /* avanza en círculo: después de MAXIMO-1, 0 */
+{
+    return (i + 1) % MAXIMO;
+}
+
+int ant(int i)                 /* retrocede en círculo: antes de 0, MAXIMO-1 */
+{
+    return (i + MAXIMO - 1) % MAXIMO;
+}
+
+void VaciaBi(Bicola *B)
+{
+    B->frente = 0;
+    B->final = MAXIMO - 1;
+}
+
+int EsVaciaBi(Bicola B)
+{
+    return sig(B.final) == B.frente;
+}
+
+int EstallenaBi(Bicola B)
+{
+    return sig(sig(B.final)) == B.frente;
+}
+
+void AnadeBiP(Bicola *B, TipoElemento e)   /* por el principio */
+{
+    if (EstallenaBi(*B))
+    {
+        puts("Bicola llena");
+        exit(1);
+    }
+    B->frente = ant(B->frente);  /* el frente retrocede una posición */
+    B->A[B->frente] = e;
+}
+
+void AnadeBiF(Bicola *B, TipoElemento e)   /* por el final */
+{
+    if (EstallenaBi(*B))
+    {
+        puts("Bicola llena");
+        exit(1);
+    }
+    B->final = sig(B->final);
+    B->A[B->final] = e;
+}
+
+TipoElemento PrimeroBiP(Bicola B)
+{
+    if (EsVaciaBi(B))
+    {
+        puts("Bicola vacía");
+        exit(1);
+    }
+    return B.A[B.frente];
+}
+
+TipoElemento PrimeroBiF(Bicola B)
+{
+    if (EsVaciaBi(B))
+    {
+        puts("Bicola vacía");
+        exit(1);
+    }
+    return B.A[B.final];
+}
+
+void BorraBiP(Bicola *B)
+{
+    if (EsVaciaBi(*B))
+    {
+        puts("Bicola vacía");
+        exit(1);
+    }
+    B->frente = sig(B->frente);
+}
+
+void BorraBiF(Bicola *B)
+{
+    if (EsVaciaBi(*B))
+    {
+        puts("Bicola vacía");
+        exit(1);
+    }
+    B->final = ant(B->final);    /* el final retrocede una posición */
+}
+
+/* AÑADIDO: main de prueba */
 int main(void)
 {
+    Bicola B;
+    int i, n = 0;              /* n: elementos añadidos hasta llenarla */
+    VaciaBi(&B);
+    for (i = 1; i <= 3; i++)
+    {
+        AnadeBiP(&B, -i);      /* quedan -3 -2 -1 1 2 3 */
+        AnadeBiF(&B, i);
+    }
+    printf("Por el principio:");
+    while (!EsVaciaBi(B))
+    {
+        printf(" %d", PrimeroBiP(B));
+        BorraBiP(&B);
+    }
+    for (i = 1; i <= 3; i++)
+    {
+        AnadeBiP(&B, -i);
+        AnadeBiF(&B, i);
+    }
+    printf("\nPor el final:    ");
+    while (!EsVaciaBi(B))
+    {
+        printf(" %d", PrimeroBiF(B));
+        BorraBiF(&B);
+    }
+    while (!EstallenaBi(B))    /* alternando extremos */
+        if (n++ % 2)
+            AnadeBiP(&B, n);
+        else
+            AnadeBiF(&B, n);
+    printf("\nCaben %d elementos.\n", n);
     return 0;
 }

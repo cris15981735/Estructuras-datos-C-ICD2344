@@ -24,11 +24,10 @@
  * caracteres). Se usan la bicola del 11.7 y la cola del 11.1 (ambas en
  * array circular) con TipoElemento Coche.
  *
- * TODO: el código de la cola (11.1) y de la bicola (11.7) está en la
- *   página web del libro, no en el libro impreso. Para que este archivo
- *   compile se reconstruyen a partir de lo que dicen sus análisis (págs.
- *   249-250 y 257-258): array circular de MAXIMO posiciones con una libre,
- *   de modo que caben MAXIMO - 1 = 12 coches. Ver DEPENDENCIA abajo.
+ * DEPENDENCIA: el código de la cola (11.1) y de la bicola (11.7) está en
+ *   la página web del libro, no en el libro impreso. Se usa la versión
+ *   RECONSTRUIDA de esos dos problemas (ver sus archivos), con
+ *   MAXIMO = 13 para que quepan 12 coches.
  * Correcciones:
  *   - "matricula[51];" no tiene tipo (no compila): es char.
  * CAMBIO: "void main()" pasa a "int main(void)"; gets (eliminada en C11)
@@ -46,7 +45,7 @@ typedef struct
 } Coche;
 typedef Coche TipoElemento;    /* Carro en Latinoamérica */
 
-/* DEPENDENCIA (AÑADIDO, reconstruida; ver TODO): cola del 11.1 y bicola
+/* DEPENDENCIA (RECONSTRUIDA, ver 11.1 y 11.7): cola del 11.1 y bicola
    del 11.7 en array circular con 12 elementos como máximo */
 #define MAXIMO 13              /* una posición queda siempre libre */
 

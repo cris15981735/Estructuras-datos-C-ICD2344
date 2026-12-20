@@ -19,15 +19,13 @@
  *   hacinamiento. • Todos los nacimientos y muertes tienen lugar al mismo
  *   tiempo.
  *
- * El libro no da código C para este problema: la solución es solo el análisis; el código está en la página web del libro.
- * Se transcribe la solución del libro en el comentario de abajo y main
- * solo devuelve 0.
+ * RECONSTRUIDA: el libro remite el código a su página web (página 435),
+ *   que no está disponible. El programa se escribió a partir de
+ *   su análisis (transcrito abajo en SOLUCIÓN DEL LIBRO),
+ *   con los nombres de funciones que da el libro, y se probó.
  *
- * TODO: código no incluido en el libro impreso; está en la página web del
- *   libro (página 435).
- *
- * TODO: las figuras de ejemplo (mapas y tablas, páginas 433-434) no se
- *   transcriben; quedan marcadas en el texto.
+ * Las figuras de ejemplo (mapas y tablas, páginas 433-434) se transcriben
+ *   como texto ('*' = celda con microorganismo vivo, '.' = celda vacía).
  */
 
 /*
@@ -41,7 +39,14 @@
  *  está, si es tres se marca como viva y en los demás casos se marca como muerta. Las marcas se efectúan en un array auxi-
  *  liar, Nuevo Mapa, que posteriormente se vuelca sobre el original.
  *
- * [Figura: ejemplo de MAPA y de NUEVO MAPA. TODO: figura no transcrita (página 433).]
+ * [Figura (página 433) transcrita a texto:]
+ *
+ *     MAPA          NUEVO MAPA
+ *     . * . . .     . . . . .
+ *     . * . . .     . . . . .
+ *     . . . . .     . . . . .
+ *     . . . . *     . . . * *
+ *     . . . * *     . . . * *
  *
  * El planteamiento general podría ser
  *
@@ -65,10 +70,34 @@
  * vecinos sólo cambia en las celdas situadas alrededor de otras en las que nacen o mueren microorganismos. Resulta por tanto
  * más eficaz el siguiente planteamiento:
  *
- * [Figura: MAPA, tabla auxiliar NÚMERO DE VECINOS, LISTA DE VIVOS, LISTA DE MUERTOS,
- * SIGUIENTES VIVOS y SIGUIENTES MUERTOS, con la nota: "Variables con estructura análoga,
- * inicialmente vacías. Almacenarán las celdas donde deben nacer o morir microorganismos en la
- * siguiente generación". TODO: figura no transcrita (página 434).]
+ * [Figura (página 434) transcrita a texto:]
+ *
+ *     MAPA          NÚMERO DE VECINOS (tabla auxiliar donde se registra
+ *     . * . . .     2 1 2 0 0           el número de vecinos de cada celda)
+ *     . * . . .     2 1 2 0 0
+ *     . . . . .     1 1 1 1 1
+ *     . . . . *     0 0 1 3 2
+ *     . . . * *     0 0 1 2 2
+ *
+ *     LISTA DE VIVOS (los que les corresponde nacer)
+ *       1            <- número de elementos de la lista
+ *       | 4 4 |      <- celdas (fila y columna de cada una)
+ *
+ *     LISTA DE MUERTOS (los que les corresponde morir)
+ *       2
+ *       | 1 2 | 2 2 |
+ *
+ *     SIGUIENTES VIVOS                     SIGUIENTES MUERTOS
+ *       0 (número de elementos de la lista)  0
+ *       Lista celdas (fila y columna de      | ... | ... |
+ *       cada una)
+ *
+ *   "Variables con estructura análoga, inicialmente vacías. Almacenarán las
+ *   celdas donde deben nacer o morir microorganismos en la siguiente
+ *   generación)."
+ *
+ *   (AÑADIDO: las celdas de las listas se numeran desde 1; la celda 4 4 es la fila 4,
+ *   columna 4 del MAPA.)
  *
  *  inicio
  *  <Leer el número de generaciones>
@@ -98,7 +127,133 @@
  *  Codificación (Se encuentra en la página web del libro)
  */
 
+#include <stdio.h>
+#include <string.h>
+
+#define MAXF 20                /* filas y columnas máximas de la rejilla */
+#define MAXC 40
+#define MAXL (MAXF * MAXC * 9) /* celdas que pueden entrar en una lista */
+
+/* Lista de celdas (fila y columna de cada una) y su número de elementos */
+typedef struct
+{
+    int n;
+    int f[MAXL], c[MAXL];
+} Lista;
+
+int filas, columnas;
+char mapa[MAXF][MAXC];         /* 1 vivo, 0 muerto */
+int vecinos[MAXF][MAXC];       /* vecinos vivos de cada celda */
+
+void Anade(Lista *l, int f, int c)
+{
+    if (l->n < MAXL)
+    {
+        l->f[l->n] = f;
+        l->c[l->n] = c;
+        l->n++;
+    }
+}
+
+void EscribeMapa(int gen)
+{
+    int i, j;
+    printf("Generación %d\n", gen);
+    for (i = 0; i < filas; i++)
+    {
+        for (j = 0; j < columnas; j++)
+            printf("%c", mapa[i][j] ? '*' : '.');
+        printf("\n");
+    }
+}
+
+/* Suma d (+1 o -1) a los vecinos de las celdas que rodean a (f,c). Las
+   celdas de los bordes tienen menos de 8 vecinas. Al sumar, las que
+   llegan a 3 pueden nacer y las que llegan a 4 morir; al restar, las que
+   llegan a 3 pueden nacer y las que llegan a 1 morir. */
+void CambiaVecinos(int f, int c, int d, Lista *sigVivos, Lista *sigMuertos)
+{
+    int i, j;
+    for (i = f - 1; i <= f + 1; i++)
+        for (j = c - 1; j <= c + 1; j++)
+        {
+            if (i < 0 || i >= filas || j < 0 || j >= columnas || (i == f && j == c))
+                continue;
+            vecinos[i][j] += d;
+            if (vecinos[i][j] == 3)
+                Anade(sigVivos, i, j);
+            else if ((d > 0 && vecinos[i][j] == 4) || (d < 0 && vecinos[i][j] == 1))
+                Anade(sigMuertos, i, j);
+        }
+}
+
 int main(void)
 {
+    static Lista vivos, muertos, sigVivos, sigMuertos, nacen, mueren;
+    char linea[MAXC + 2];
+    int gen, generaciones, i, j, k, f, c;
+    printf("Filas, columnas y generaciones: ");
+    if (scanf("%d %d %d ", &filas, &columnas, &generaciones) != 3 ||
+        filas < 1 || filas > MAXF || columnas < 1 || columnas > MAXC)
+        return 1;
+    printf("Mapa ('*' vivo, '.' vacío), una fila por línea:\n");
+    for (i = 0; i < filas; i++)
+    {
+        if (fgets(linea, sizeof linea, stdin) == NULL)
+            return 1;
+        for (j = 0; j < columnas; j++)
+            mapa[i][j] = (j < (int)strlen(linea) && linea[j] == '*');
+    }
+    /* número de vecinos de cada celda y listas iniciales */
+    for (i = 0; i < filas; i++)
+        for (j = 0; j < columnas; j++)
+            if (mapa[i][j])
+                CambiaVecinos(i, j, +1, &sigVivos, &sigMuertos);
+    sigVivos.n = sigMuertos.n = 0;  /* las listas se calculan aquí abajo */
+    for (i = 0; i < filas; i++)
+        for (j = 0; j < columnas; j++)
+            if (!mapa[i][j] && vecinos[i][j] == 3)
+                Anade(&vivos, i, j);
+            else if (mapa[i][j] && (vecinos[i][j] < 2 || vecinos[i][j] > 3))
+                Anade(&muertos, i, j);
+    EscribeMapa(0);
+    for (gen = 1; gen <= generaciones; gen++)
+    {
+        /* nacimientos y muertes a la vez: se deciden con los vecinos de la
+           generación anterior, que aún no se han tocado. Se comprueba de
+           nuevo cada condición, porque las listas pueden tener celdas
+           repetidas o que ya no la cumplen. */
+        nacen.n = mueren.n = 0;
+        for (k = 0; k < vivos.n; k++)
+        {
+            f = vivos.f[k];
+            c = vivos.c[k];
+            if (!mapa[f][c] && vecinos[f][c] == 3)
+            {
+                mapa[f][c] = 1;    /* a partir de aquí ya no se repite */
+                Anade(&nacen, f, c);
+            }
+        }
+        for (k = 0; k < muertos.n; k++)
+        {
+            f = muertos.f[k];
+            c = muertos.c[k];
+            if (mapa[f][c] && (vecinos[f][c] < 2 || vecinos[f][c] > 3))
+            {
+                /* una celda que acaba de nacer tiene 3 vecinos: no muere */
+                mapa[f][c] = 0;
+                Anade(&mueren, f, c);
+            }
+        }
+        EscribeMapa(gen);
+        /* solo cambian los vecinos alrededor de las celdas que cambiaron */
+        sigVivos.n = sigMuertos.n = 0;
+        for (k = 0; k < nacen.n; k++)
+            CambiaVecinos(nacen.f[k], nacen.c[k], +1, &sigVivos, &sigMuertos);
+        for (k = 0; k < mueren.n; k++)
+            CambiaVecinos(mueren.f[k], mueren.c[k], -1, &sigVivos, &sigMuertos);
+        vivos = sigVivos;
+        muertos = sigMuertos;
+    }
     return 0;
 }

@@ -6,12 +6,10 @@
  *   Implementar una cola en un array circular que pueda almacenar un máximo
  *   de 99 elementos.
  *
- * El libro no da código C para este problema: la solución es solo el análisis; la codificación está en la página web del libro.
- * Se transcribe la solución del libro en el comentario de abajo y main
- * solo devuelve 0.
- *
- * TODO: código no incluido en el libro impreso; está en la página web del
- *   libro (página 250).
+ * RECONSTRUIDA: el libro remite el código a su página web (página 250),
+ *   que no está disponible. El programa se escribió a partir de
+ *   su análisis (transcrito abajo en SOLUCIÓN DEL LIBRO),
+ *   con los nombres de funciones que da el libro, y se probó.
  */
 
 /*
@@ -43,7 +41,96 @@
  * Codificación (se encuentra en la página web del libro)
  */
 
+#include <stdio.h>
+#include <stdlib.h>
+
+/* Array circular de MAXIMO posiciones. Una queda siempre libre para
+   distinguir la cola vacía (sig(final) == frente) de la llena
+   (sig(sig(final)) == frente); por eso caben MAXIMO - 1 = 99 elementos. */
+#define MAXIMO 100
+typedef int TipoElemento;
+
+typedef struct
+{
+    int frente;                /* posición del primer elemento */
+    int final;                 /* posición del último elemento */
+    TipoElemento A[MAXIMO];
+} Cola;
+
+int sig(int i)                 /* el siguiente de MAXIMO-1 es 0 */
+{
+    return (i + 1) % MAXIMO;
+}
+
+void VaciaC(Cola *C)
+{
+    C->frente = 0;
+    C->final = MAXIMO - 1;     /* así sig(final) == frente */
+}
+
+int EsvaciaC(Cola C)
+{
+    return sig(C.final) == C.frente;
+}
+
+int EstallenaC(Cola C)
+{
+    return sig(sig(C.final)) == C.frente;
+}
+
+void AnadeC(Cola *C, TipoElemento e)
+{
+    if (EstallenaC(*C))
+    {
+        puts("Cola llena");
+        exit(1);
+    }
+    C->final = sig(C->final);
+    C->A[C->final] = e;
+}
+
+TipoElemento PrimeroC(Cola C)
+{
+    if (EsvaciaC(C))
+    {
+        puts("Cola vacía");
+        exit(1);
+    }
+    return C.A[C.frente];
+}
+
+void BorraC(Cola *C)
+{
+    if (EsvaciaC(*C))
+    {
+        puts("Cola vacía");
+        exit(1);
+    }
+    C->frente = sig(C->frente);
+}
+
+/* AÑADIDO: main de prueba. Se llena la cola dos veces para que los índices
+   den la vuelta al array. */
 int main(void)
 {
+    Cola C;
+    int i, vuelta, n;          /* n: elementos que se llegaron a añadir */
+    VaciaC(&C);
+    for (vuelta = 0; vuelta < 2; vuelta++)
+    {
+        n = 0;
+        while (!EstallenaC(C))
+            AnadeC(&C, n++);
+        printf("Vuelta %d: caben %d elementos. Salen:", vuelta + 1, n);
+        for (i = 0; !EsvaciaC(C); i++)
+        {
+            if (i < 3 || i >= n - 2)
+                printf(" %d", PrimeroC(C));
+            else if (i == 3)
+                printf(" ...");
+            BorraC(&C);
+        }
+        printf("\n");
+    }
     return 0;
 }

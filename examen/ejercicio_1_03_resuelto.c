@@ -12,12 +12,12 @@
  *   teniendo en cuenta que sólo se almacenarán en la misma caja los que sean
  *   compatibles.
  *
- * El libro no da código C para este problema: la solución es solo el análisis; el código está en la página web del libro.
- * Se transcribe la solución del libro en el comentario de abajo y main
- * solo devuelve 0.
- *
- * TODO: código no incluido en el libro impreso; está en la página web del
- *   libro (página 436).
+ * RECONSTRUIDA: el libro remite el código a su página web (página 436),
+ *   que no está disponible. El programa se escribió a partir de
+ *   su análisis (transcrito abajo en SOLUCIÓN DEL LIBRO),
+ *   con los nombres de funciones que da el libro, y se probó.
+ * AÑADIDO: como mejora sobre el análisis, solo se prueban las cajas ya
+ *   usadas y una nueva, y se poda cuando no se puede mejorar la óptima.
  */
 
 /*
@@ -47,7 +47,118 @@
  * Codificación (Ver página web del libro)
  */
 
+#include <stdio.h>
+
+#define MAX 10                 /* productos y cajas como máximo */
+#define Infinito 1000
+
+typedef struct
+{
+    int caja[MAX];             /* caja de cada producto (-1: sin caja) */
+    int ncajas;                /* cajas usadas */
+} Solucion;
+
+int n;                         /* número de productos */
+int incompatible[MAX][MAX];    /* 1 si los productos i y j reaccionan */
+Solucion actual, optima;
+
+/* Lee las incompatibilidades y deja una solución óptima con infinitas
+   cajas, para que la primera solución encontrada la mejore. */
+int inicializar(void)
+{
+    int k, m, i, j;            /* m: número de parejas incompatibles */
+    printf("Número de productos (1-%d): ", MAX);
+    if (scanf("%d", &n) != 1 || n < 1 || n > MAX)
+        return 0;
+    printf("Número de parejas incompatibles y cada pareja (i j, desde 0): ");
+    if (scanf("%d", &m) != 1)
+        return 0;
+    for (k = 0; k < m; k++)
+    {
+        if (scanf("%d %d", &i, &j) != 2 || i < 0 || i >= n || j < 0 || j >= n)
+            return 0;
+        incompatible[i][j] = incompatible[j][i] = 1;
+    }
+    for (i = 0; i < n; i++)
+        actual.caja[i] = -1;
+    actual.ncajas = 0;
+    optima.ncajas = Infinito;
+    return 1;
+}
+
+/* El producto i puede ir en la caja c si ningún producto incompatible
+   con él está ya en c */
+int aceptable(int i, int c)
+{
+    int j;
+    for (j = 0; j < n; j++)
+        if (incompatible[i][j] && actual.caja[j] == c)
+            return 0;
+    return 1;
+}
+
+/* Indica si c es una caja nueva (aún no tiene ningún producto) */
+int Distinta(int c)
+{
+    int j;
+    for (j = 0; j < n; j++)
+        if (actual.caja[j] == c)
+            return 0;
+    return 1;
+}
+
+/* Paso i: se prueba a guardar el producto i en cada caja. Se exploran
+   todas las soluciones y se guarda la de menos cajas. */
+void ensayar(int i)
+{
+    int c, nueva;
+    if (i == n)                /* todos guardados: es una solución */
+    {
+        if (actual.ncajas < optima.ncajas)
+            optima = actual;
+        return;
+    }
+    /* basta probar las cajas usadas y una nueva: abrir la caja 5 o la 6
+       da soluciones iguales salvo el número de las cajas */
+    for (c = 0; c <= actual.ncajas && c < MAX; c++)
+    {
+        /* poda: si ya no puede mejorar a la óptima, no sigue */
+        if (Distinta(c) && actual.ncajas + 1 >= optima.ncajas)
+            continue;
+        if (aceptable(i, c))
+        {
+            nueva = Distinta(c);
+            actual.caja[i] = c;            /* anotar */
+            actual.ncajas += nueva;
+            ensayar(i + 1);
+            actual.ncajas -= nueva;        /* borrar anotación */
+            actual.caja[i] = -1;
+        }
+    }
+}
+
+void EscribeSolucion(void)
+{
+    int i, c;
+    printf("Mínimo número de cajas: %d\n", optima.ncajas);
+    for (c = 0; c < optima.ncajas; c++)
+    {
+        printf("  caja %d:", c + 1);
+        for (i = 0; i < n; i++)
+            if (optima.caja[i] == c)
+                printf(" %d", i);
+        printf("\n");
+    }
+}
+
 int main(void)
 {
+    if (!inicializar())
+    {
+        puts("Datos no válidos");
+        return 1;
+    }
+    ensayar(0);
+    EscribeSolucion();
     return 0;
 }

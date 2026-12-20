@@ -24,7 +24,7 @@
 #include <stdlib.h>
 
 /* DEPENDENCIA: tipos y funciones de inserción del árbol B (problema 15.12,
-   implementación reconstruida, ver TODO en problema_15_12_resuelto.c). */
+   implementación reconstruida, ver RECONSTRUIDA en problema_15_12_resuelto.c). */
 #define mr 5 /* Orden del árbol */
 /* En un árbol B de orden mr, el número de ramas de una página es uno
    más que el de sus claves */

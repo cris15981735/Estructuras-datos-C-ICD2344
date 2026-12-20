@@ -9,19 +9,22 @@
  *   proteger el territorio. Las casillas que puede proteger cada soldado, en
  *   relación con el lugar en que está situado, se indican en el siguiente
  *   gráfico.
- *   [Gráfico con la leyenda "(1) Posición donde se encuentra situado el
- *   soldado". TODO: gráfico no transcrito (página 436).]
+ *   [Gráfico de la página 436 transcrito a texto: una cruz de 5 casillas;
+ *   '#' = casilla protegida.]
  *
- * El libro no da código C para este problema: la solución es solo el análisis; el código está en la página web del libro.
- * Se transcribe la solución del libro en el comentario de abajo y main
- * solo devuelve 0.
+ *         #
+ *       # (1) #      (1) Posición donde se encuentra situado el soldado.
+ *         #
  *
- * TODO: código no incluido en el libro impreso; está en la página web del
- *   libro (página 436).
+ *   Es decir, cada soldado protege su casilla y las cuatro vecinas
+ *   (arriba, abajo, izquierda y derecha).
  *
- * TODO: el gráfico del enunciado con las casillas que protege cada soldado
- *   no se transcribe (página 436): en el texto extraído solo se lee la
- *   leyenda "(1) Posición donde se encuentra situado el soldado".
+ * RECONSTRUIDA: el libro remite el código a su página web (página 436),
+ *   que no está disponible. El programa se escribió a partir de
+ *   su análisis (transcrito abajo en SOLUCIÓN DEL LIBRO),
+ *   con los nombres de funciones que da el libro, y se probó.
+ * AÑADIDO: para no probar la misma solución en distinto orden, cada
+ *   soldado se coloca en una casilla posterior a la del anterior.
  */
 
 /*
@@ -57,7 +60,96 @@
  * Codificación (se encuentra en la página web del libro)
  */
 
+#include <stdio.h>
+
+#define n 4                    /* el país es una matriz n x n */
+#define ncua (n * n)           /* casillas que hay que proteger */
+
+/* Arrays paralelos a, b: desplazamientos (fila, columna) de las casillas
+   que protege un soldado: la suya y las cuatro vecinas (la cruz). */
+int a[5] = {0, -1, 1, 0, 0};
+int b[5] = {0, 0, 0, -1, 1};
+
+int h[n][n];                   /* veces que está protegida cada casilla */
+int h1[n][n];                  /* h de la solución óptima */
+int s[n][n];                   /* soldado de cada casilla (0: ninguno) */
+int s1[n][n];                  /* s de la solución óptima */
+int p;                         /* casillas protegidas en la solución en curso */
+int soldopt;                   /* soldados de la óptima hasta el momento */
+
+/* Suma d (+1 al anotar, -1 al borrar) a las casillas que protege un
+   soldado en (f,c). p cuenta las casillas protegidas al menos una vez. */
+void proteger(int f, int c, int d)
+{
+    int k, i, j;
+    for (k = 0; k < 5; k++)
+    {
+        i = f + a[k];
+        j = c + b[k];
+        if (i < 0 || i >= n || j < 0 || j >= n)
+            continue;          /* fuera del tablero */
+        if (d > 0 && h[i][j]++ == 0)
+            p++;               /* pasa a estar protegida */
+        else if (d < 0 && --h[i][j] == 0)
+            p--;
+    }
+}
+
+/* Coloca el soldado número sold. Las posibilidades son las casillas sin
+   soldado; para no repetir la misma solución en otro orden, cada soldado
+   va en una casilla posterior a la del anterior (desde). */
+void ensayarn(int sold, int desde)
+{
+    int k, f, c, i, j;
+    for (k = desde; k < ncua; k++)
+    {
+        f = k / n;
+        c = k % n;
+        if (s[f][c] != 0)
+            continue;
+        s[f][c] = sold;        /* anotar */
+        proteger(f, c, +1);
+        if (p == ncua)         /* todo protegido: es una solución */
+        {
+            if (sold < soldopt)
+            {
+                soldopt = sold;
+                for (i = 0; i < n; i++)
+                    for (j = 0; j < n; j++)
+                    {
+                        s1[i][j] = s[i][j];
+                        h1[i][j] = h[i][j];
+                    }
+            }
+        }
+        else if (sold + 1 < soldopt)   /* solo si aún puede mejorar */
+            ensayarn(sold + 1, k + 1);
+        proteger(f, c, -1);    /* borrar anotación */
+        s[f][c] = 0;
+    }
+}
+
+void solucion(void)
+{
+    int i, j;
+    printf("Mínimo número de soldados: %d\n", soldopt);
+    for (i = 0; i < n; i++)
+    {
+        for (j = 0; j < n; j++)
+            printf(" %c", s1[i][j] ? '0' + s1[i][j] : '.');
+        printf("      ");
+        for (j = 0; j < n; j++)
+            printf(" %d", h1[i][j]);
+        printf("\n");
+    }
+    printf("(izquierda: soldado de cada casilla; derecha: veces que está protegida)\n");
+}
+
 int main(void)
 {
+    p = 0;
+    soldopt = ncua;            /* solución inmediata: uno por casilla */
+    ensayarn(1, 0);
+    solucion();
     return 0;
 }
