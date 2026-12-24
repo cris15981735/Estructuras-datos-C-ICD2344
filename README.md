@@ -8,6 +8,8 @@ Problemas resueltos y propuestos del libro *Estructuras de datos en C* (serie Sc
 
 Están los capítulos 3 a 17 y los ejercicios de examen; se omiten los capítulos 1 y 2. Los números de página son los del libro impreso.
 
+¿Te sirvió? Deja una estrella con el botón **Star**, arriba en esta página: ayuda a que otros estudiantes lo encuentren.
+
 ## Cómo usarlo
 
 1. Busca el problema en el índice de abajo. El archivo `cap08/problema_08_04_resuelto.c` es el problema 8.4 resuelto.
